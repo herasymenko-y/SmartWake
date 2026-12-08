@@ -1,0 +1,46 @@
+name: SmartWake CI/CD
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Отримання вихідного коду
+        uses: actions/checkout@v4
+
+      - name: Вивід інформації про автора
+        run: |
+          Write-Output "Автор: Герасименко Яна Олегівна"
+          Write-Output "Група: КВ-41, ФПМ КПІ ім. Ігоря Сікорського"
+          Write-Output "Проєкт: SmartWake (Розумний будильник)"
+          Write-Output "Репозиторій: ${{ github.repository }}"
+
+      - name: Налаштування Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Перевірка синтаксису та встановлення PyInstaller
+        run: |
+          python -m py_compile logic.py main.py
+          python -m pip install --upgrade pip
+          pip install pyinstaller
+
+      - name: Автоматичне збирання додатку (Build)
+        run: |
+          pyinstaller --onefile --windowed --name SmartWake main.py
+
+      - name: Публікація релізу в GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "v1.0.${{ github.run_number }}"
+          gh release create $tag dist/SmartWake.exe --target "${{ github.sha }}" --title "SmartWake $tag" --notes "Автоматична збірка додатку SmartWake (коміт ${{ github.sha }}). Автор: Герасименко Я.О., гр. КВ-41."
